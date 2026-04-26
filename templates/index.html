@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SMPS Test Plan Generator</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+
+<!-- Spinner Overlay -->
+<div id="spinner" class="spinner-overlay hidden">
+    <div class="spinner"></div>
+</div>
+
+<!-- Sidebar -->
+<div class="sidebar">
+    <h1>SMPS Test Plan Generator</h1>
+    <div class="subtitle">Powernet Technologies Corp.</div>
+
+    <div class="nav-section">
+        <div class="nav-label" data-t="nav_main">{{ t.nav_main }}</div>
+        <div class="nav-item active" data-page="upload" onclick="showPage('upload')">
+            <span class="nav-icon">📄</span> <span data-t="nav_upload">{{ t.nav_upload }}</span>
+        </div>
+        <div class="nav-item" data-page="builder" onclick="showPage('builder')">
+            <span class="nav-icon">🔧</span> <span data-t="nav_builder">{{ t.nav_builder }}</span>
+        </div>
+        <div class="nav-item" data-page="output" onclick="showPage('output')">
+            <span class="nav-icon">📊</span> <span data-t="nav_output">{{ t.nav_output }}</span>
+        </div>
+    </div>
+
+    <div class="nav-section">
+        <div class="nav-label" data-t="nav_management">{{ t.nav_management }}</div>
+        <div class="nav-item" data-page="history" onclick="showPage('history')">
+            <span class="nav-icon">📋</span> <span data-t="nav_history">{{ t.nav_history }}</span>
+        </div>
+    </div>
+
+    <div class="lang-selector">
+        <label data-t="language">{{ t.language }}</label>
+        <select id="langSelect" onchange="changeLanguage(this.value)">
+            <option value="en">English</option>
+            <option value="ko" {% if lang == 'ko' %}selected{% endif %}>한국어</option>
+            <option value="zh" {% if lang == 'zh' %}selected{% endif %}>中文</option>
+            <option value="vi" {% if lang == 'vi' %}selected{% endif %}>Tiếng Việt</option>
+        </select>
+    </div>
+</div>
+
+<!-- Main Content -->
+<div class="main">
+
+    <!-- ==================== PAGE 1: Upload & Parse ==================== -->
+    <div id="page-upload" class="page-section active">
+        <div class="page-header">
+            <h2>📄 <span data-t="upload_title">{{ t.upload_title }}</span></h2>
+            <span class="breadcrumb">Home &gt; <span data-t="nav_upload">{{ t.nav_upload }}</span></span>
+        </div>
+
+        <div class="card">
+            <h3>📄 <span data-t="upload_title">{{ t.upload_title }}</span></h3>
+            <div class="upload-area" id="uploadArea">
+                <input type="file" id="fileInput" accept=".pdf">
+                <div class="upload-icon">📁</div>
+                <p><strong data-t="upload_hint">{{ t.upload_hint }}</strong></p>
+                <p class="supported" data-t="upload_supported">{{ t.upload_supported }}</p>
+            </div>
+        </div>
+
+        <!-- Parse Result (hidden until upload) -->
+        <div id="parseResult" class="hidden">
+            <div class="status-bar">
+                <div class="dot"></div>
+                <span id="statusText"></span>
+            </div>
+
+            <div class="card">
+                <h3>📌 <span data-t="product_info">{{ t.product_info }}</span></h3>
+                <div id="productInfoGrid"></div>
+            </div>
+
+            <div class="card">
+                <h3>⚡ <span data-t="channel_specs">{{ t.channel_specs }}</span></h3>
+                <div style="overflow-x:auto;">
+                    <table class="items-table">
+                        <thead>
+                            <tr>
+                                <th>Output</th>
+                                <th>V (TYP)</th>
+                                <th>V (MIN)</th>
+                                <th>V (MAX)</th>
+                                <th>I (MIN)</th>
+                                <th>I (TYP)</th>
+                                <th>I (MAX)</th>
+                                <th>I (PEAK)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="channelSpecBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="flex-between">
+                    <h3>📋 <span data-t="parsed_items">{{ t.parsed_items }}</span> (<span id="itemCount">0</span>)</h3>
+                    <button class="btn btn-primary" onclick="showPage('builder')"><span data-t="next_build">{{ t.next_build }}</span> →</button>
+                </div>
+                <div style="overflow-x:auto;">
+                    <table class="items-table">
+                        <thead>
+                            <tr>
+                                <th style="width:40px;" data-t="no">{{ t.no }}</th>
+                                <th data-t="test_item">{{ t.test_item }}</th>
+                                <th data-t="category">{{ t.category }}</th>
+                                <th data-t="input_condition">{{ t.input_condition }}</th>
+                                <th data-t="output_load">{{ t.output_load }}</th>
+                                <th data-t="spec_criteria">{{ t.spec_criteria }}</th>
+                                <th data-t="remarks">{{ t.remarks }}</th>
+                            </tr>
+                        </thead>
+                        <tbody id="testItemsBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn btn-secondary" onclick="saveDraft()">💾 <span data-t="save_draft">{{ t.save_draft }}</span></button>
+                <button class="btn btn-primary" onclick="showPage('builder')">→ <span data-t="next_build">{{ t.next_build }}</span></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== PAGE 2: Test Plan Builder ==================== -->
+    <div id="page-builder" class="page-section">
+        <div class="page-header">
+            <h2>🔧 <span data-t="nav_builder">{{ t.nav_builder }}</span></h2>
+            <span class="breadcrumb" id="builderBreadcrumb">Home &gt; {{ t.nav_builder }}</span>
+        </div>
+
+        <div class="process-layout">
+            <!-- Left: Item Pool -->
+            <div class="item-pool">
+                <h3>🎲 <span data-t="test_items_pool">{{ t.test_items_pool }}</span></h3>
+                <div class="pool-hint">📌 <span data-t="pool_hint">{{ t.pool_hint }}</span></div>
+                <div id="itemPoolList"></div>
+            </div>
+
+            <!-- Right: Process Tabs + Zone -->
+            <div class="process-tabs">
+                <div class="tab-nav">
+                    <button class="tab-btn builder-tab-btn active" data-proc="FT1" onclick="showBuilderTab('FT1')">
+                        <span data-t="ft1">{{ t.ft1 }}</span> <span class="count" id="count-FT1">(0)</span>
+                    </button>
+                    <button class="tab-btn builder-tab-btn" data-proc="FT2" onclick="showBuilderTab('FT2')">
+                        <span data-t="ft2">{{ t.ft2 }}</span> <span class="count" id="count-FT2">(0)</span>
+                    </button>
+                    <button class="tab-btn builder-tab-btn" data-proc="OQC" onclick="showBuilderTab('OQC')">
+                        <span data-t="oqc">{{ t.oqc }}</span> <span class="count" id="count-OQC">(0)</span>
+                    </button>
+                </div>
+
+                <div id="processZone"></div>
+
+                <div class="btn-group">
+                    <button class="btn btn-primary" onclick="showPage('output')"><span data-t="generate">{{ t.generate }}</span> →</button>
+                    <button class="btn btn-secondary" onclick="saveDraft()">💾 <span data-t="save_draft">{{ t.save_draft }}</span></button>
+                    <button class="btn btn-secondary" onclick="resetBuilder()">🔄 <span data-t="reset_default">{{ t.reset_default }}</span></button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== PAGE 3: Output Preview ==================== -->
+    <div id="page-output" class="page-section">
+        <div class="page-header">
+            <h2>📊 <span data-t="nav_output">{{ t.nav_output }}</span></h2>
+            <span class="breadcrumb" id="outputBreadcrumb">Home &gt; {{ t.nav_output }}</span>
+        </div>
+
+        <div class="tab-nav">
+            <button class="tab-btn output-tab-btn active" data-proc="FT1" onclick="showOutputTab('FT1')">FT#1</button>
+            <button class="tab-btn output-tab-btn" data-proc="FT2" onclick="showOutputTab('FT2')">FT#2</button>
+            <button class="tab-btn output-tab-btn" data-proc="OQC" onclick="showOutputTab('OQC')">OQC</button>
+        </div>
+
+        <div class="card">
+            <div class="flex-between mb-2">
+                <h3>📋 <span id="outputTitle"></span></h3>
+                <div class="btn-group" style="margin-top:0;">
+                    <button class="btn btn-success" onclick="exportExcel()">📥 <span data-t="export_excel">{{ t.export_excel }}</span></button>
+                    <button class="btn btn-secondary" onclick="exportPdf()">📄 <span data-t="export_pdf">{{ t.export_pdf }}</span></button>
+                </div>
+            </div>
+            <div style="overflow-x:auto;" id="outputTableContainer"></div>
+        </div>
+    </div>
+
+    <!-- ==================== PAGE 4: Revision History ==================== -->
+    <div id="page-history" class="page-section">
+        <div class="page-header">
+            <h2>📋 <span data-t="nav_history">{{ t.nav_history }}</span></h2>
+            <span class="breadcrumb">Home &gt; <span data-t="nav_history">{{ t.nav_history }}</span></span>
+        </div>
+
+        <div class="card">
+            <h3>📚 <span data-t="saved_models">{{ t.saved_models }}</span></h3>
+            <table class="history-table">
+                <thead>
+                    <tr>
+                        <th data-t="model_name">{{ t.model_name }}</th>
+                        <th data-t="part_number">{{ t.part_number }}</th>
+                        <th data-t="product_type">{{ t.product_type }}</th>
+                        <th data-t="revision">{{ t.revision }}</th>
+                        <th data-t="parse_date">{{ t.parse_date }}</th>
+                        <th data-t="actions">{{ t.actions }}</th>
+                    </tr>
+                </thead>
+                <tbody id="historyBody"></tbody>
+            </table>
+        </div>
+
+        <div class="card">
+            <h3>📋 <span data-t="revision_comparison">{{ t.revision_comparison }}</span></h3>
+            <div style="display:flex;gap:10px;margin-bottom:16px;align-items:center;">
+                <select id="compareA" style="padding:6px 12px;border:1px solid #e2e8f0;border-radius:6px;font-size:13px;flex:1;"></select>
+                <span class="text-muted">vs</span>
+                <select id="compareB" style="padding:6px 12px;border:1px solid #e2e8f0;border-radius:6px;font-size:13px;flex:1;"></select>
+                <button class="btn btn-primary btn-sm" onclick="runCompare()" data-t="compare">{{ t.compare }}</button>
+            </div>
+            <div id="compareResult"></div>
+        </div>
+    </div>
+
+</div>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>

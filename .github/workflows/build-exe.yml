@@ -25,18 +25,13 @@ jobs:
         run: >-
           pyinstaller --noconfirm --onedir --console
           --name SMPS_TestPlan_Generator
-          --add-data "app.py;."
-          --add-data "pages;pages"
+          --add-data "app_flask.py;."
+          --add-data "templates;templates"
+          --add-data "static;static"
           --add-data "parser;parser"
           --add-data "export;export"
           --add-data "i18n;i18n"
           --add-data "data;data"
-          --copy-metadata streamlit
-          --copy-metadata altair
-          --copy-metadata pandas
-          --copy-metadata numpy
-          --collect-all streamlit
-          --collect-submodules pdfplumber
           launcher.py
 
       - name: Upload artifact

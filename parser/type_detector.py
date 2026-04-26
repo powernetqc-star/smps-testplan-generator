@@ -54,31 +54,10 @@ def detect_product_type(
 def get_default_process_items(product_type: str) -> dict[str, list[str]]:
     """
     Get default test item assignments for each process based on product type.
-    Returns dict of process -> list of item IDs.
+    Returns empty lists - user assigns items via drag-and-drop.
     """
-    common_safety = ["hipot", "insulation_resistance", "leakage_current", "discharge"]
-    common_functional = [
-        "line_regulation", "load_regulation", "ripple_noise",
-        "efficiency", "power_factor", "standby_power",
-        "ovp", "ocp", "scp",
-    ]
-    led_items = ["led_output", "pwm_dimming", "ana_dimming"]
-
-    if product_type == "TV SMPS + LED":
-        return {
-            "FT1": common_safety,
-            "FT2": common_safety + common_functional + led_items,
-            "OQC": ["line_regulation", "load_regulation", "hipot"] + led_items,
-        }
-    elif product_type == "Adapter":
-        return {
-            "FT1": common_safety,
-            "FT2": common_safety + common_functional,
-            "OQC": ["line_regulation", "load_regulation", "hipot"],
-        }
-    else:  # TV SMPS, LED SMPS, SMPS
-        return {
-            "FT1": common_safety,
-            "FT2": common_safety + common_functional,
-            "OQC": ["line_regulation", "load_regulation", "hipot"],
-        }
+    return {
+        "FT1": [],
+        "FT2": [],
+        "OQC": [],
+    }

@@ -193,27 +193,67 @@ def extract_electrical_spec_pages(pages: list[dict]) -> list[dict]:
 
 
 def parse_document(pdf_bytes: bytes) -> dict:
-    """Main entry point: parse entire PDF and return structured data."""
-    pages = extract_all_text(pdf_bytes)
-    if not pages:
-        return {"error": "No text extracted from PDF."}
-
-    section_pages = find_section_pages(pages)
-    spec_pages = extract_electrical_spec_pages(pages)
-
-    tables = []
+    """Main entry point: parse PDF efficiently - only reads needed pages."""
     with pdfplumber.open(BytesIO(pdf_bytes)) as pdf:
+        total_pages = len(pdf.pages)
+
+        # Step 1: Read only first 20 pages to find TOC and product info
+        early_pages = []
+        for i in range(min(20, total_pages)):
+            text = pdf.pages[i].extract_text() or ""
+            early_pages.append({"page": i + 1, "text": text})
+
+        if not early_pages:
+            return {"error": "No text extracted from PDF."}
+
+        # Step 2: Parse TOC to find spec page range
+        toc_sections = parse_toc_page_numbers(early_pages)
+
+        if "electrical_spec" in toc_sections:
+            spec_start, spec_end = toc_sections["electrical_spec"]
+        else:
+            # Fallback: scan early pages for spec section
+            spec_start, spec_end = None, None
+            for p in early_pages:
+                section = identify_section_from_header(p["text"])
+                if section == "electrical_spec" and spec_start is None:
+                    spec_start = p["page"]
+                elif section is not None and section != "electrical_spec" and spec_start is not None:
+                    spec_end = p["page"] - 1
+                    break
+            if spec_start and not spec_end:
+                spec_end = min(spec_start + 15, total_pages)
+
+        # Step 3: Read only spec pages (+ cover/TOC pages already read)
+        spec_pages = []
+        if spec_start and spec_end:
+            for pg_num in range(spec_start, spec_end + 1):
+                idx = pg_num - 1
+                if idx < total_pages:
+                    # Reuse already-read pages
+                    existing = next((p for p in early_pages if p["page"] == pg_num), None)
+                    if existing:
+                        spec_pages.append(existing)
+                    else:
+                        text = pdf.pages[idx].extract_text() or ""
+                        spec_pages.append({"page": pg_num, "text": text})
+
+        # Step 4: Extract tables from spec pages only
+        tables = []
         for p_info in spec_pages:
             page_idx = p_info["page"] - 1
-            if page_idx < len(pdf.pages):
+            if page_idx < total_pages:
                 page_tables = pdf.pages[page_idx].extract_tables() or []
                 for tbl in page_tables:
                     tables.append({"page": p_info["page"], "data": tbl})
 
+        # Build section_pages from TOC
+        section_pages = {name: start for name, (start, _) in toc_sections.items()}
+
     return {
-        "pages": pages,
+        "pages": early_pages,
         "section_pages": section_pages,
         "spec_pages": spec_pages,
         "spec_tables": tables,
-        "total_pages": len(pages),
+        "total_pages": total_pages,
     }
